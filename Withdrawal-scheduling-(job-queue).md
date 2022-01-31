@@ -1,12 +1,14 @@
-One job that processes all scheduled withdrawals and fails and reschedules if pricing is not ok, 
-The job will query for withdrawals with a filter that only selects 
+### Order Persistence
+Withdrawals are created for `POST /withdrawal`, `POST /rewards/:id/claim` and `POST /rewards/:id/give` requests. These controllers all end with creating a Withdrawal in the database and setting the createdAt property. If gas price conditions are not ok during processing of the job, job will fail and restart with the same order of scheduled withdrawals, but without withdrawals that are already processed. Those 
+
+The job will query for withdrawals with this filter:
 ```
 { withdrawalId: { $exists: false } }, failReason: { $exists: false } || '' }
 ```
-
-### Order Persistence
-If gas price conditions are not ok, job will fail and restarted with the same order of scheduled withdrawals, but without withdrawals that are already processed. Those 
-
+The job will sort the result with this filter:
+```
+{ sort: { createdAt: -1 } } 
+```
 ### Job Processor Availability 
 One job processor per pool gas admin will solve the issue where one high usage pool blocks withdrawals for other pools
 
