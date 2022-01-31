@@ -1,19 +1,22 @@
 ### Order Persistence
-Withdrawals are created for `POST /withdrawal`, `POST /rewards/:id/claim` and `POST /rewards/:id/give` requests. These controllers all end with creating a Withdrawal in the database and setting the createdAt property. If gas price conditions are not ok during processing of the job, job will fail and restart with the same order of scheduled withdrawals, but without withdrawals that are already processed. Those 
+Withdrawals are created for `POST /withdrawal`, `POST /rewards/:id/claim` and `POST /rewards/:id/give` requests. The controllers for these endpoints respond with a scheduled Withdrawal. 
 
-The job will query for withdrawals with this filter:
+This `withdrawalDocument` stored in the database that will have:
+- a `withdrawalId:number` property if processing the job succeeded.
+- a `failReason:string` property if processing the job failed .
+
+The withdrawal queue will be fetched with this mongodb query filter:
 ```
-{ withdrawalId: { $exists: false } }, failReason: { $exists: false } || '' }
+Withdrawal.find({ withdrawalId: { $exists: false } }, failReason: { $exists: false } || '' }).sort({ createdAt: -1 });
 ```
-The job will sort the result with this filter:
-```
-{ sort: { createdAt: -1 } } 
-```
+
+If a job fails because the current gas price obtained from the gas oracle is not below the configured env variable `MAXIMUM_GAS_PRICE`, the job will fail, but a failReason will not be set. Because of this the scheduled withdrawal will be part of the next run of the job processor.
+
 ### Job Processor Availability 
-One job processor per pool gas admin will solve the issue where one high usage pool blocks withdrawals for other pools
+- If one pool starts scheduling a lot of withdrawals other pools will notice a negative effect in terms of processing speed. One job processor per pool gas admin will solve the issue where one high usage pool blocks withdrawals for other pools
 
 ### Concurrency 
-* If multiple instances of Agenda exist only one should be allowed to process jobs at a time. Agenda.maxConcurrency is set to `1` for this.
+- If multiple instances of Agenda exist only one should be allowed to process jobs at a time. Agenda.maxConcurrency is set to `1` for this.
 - If the job processor is locked newly scheduled withdrawals will not be part of the running job but instead scheduled (in order) for the next run.
 - If the job processor is not locked it should start immediately when a withdrawal is scheduled
 
