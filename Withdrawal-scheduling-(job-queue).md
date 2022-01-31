@@ -1,5 +1,5 @@
 ### Order Persistence
-Withdrawals are created for `POST /withdrawal`, `POST /rewards/:id/claim` and `POST /rewards/:id/give` requests. The controllers for these endpoints respond with a scheduled Withdrawal. 
+Withdrawals are created during `POST /withdrawal`, `POST /rewards/:id/claim` and `POST /rewards/:id/give` requests. The controllers for these endpoints respond with a scheduled Withdrawal. 
 
 This `withdrawalDocument` stored in the database that will have:
 - a `withdrawalId:number` property if processing the job succeeded.
@@ -10,7 +10,7 @@ The withdrawal queue will be fetched with this mongodb query filter:
 Withdrawal.find({ withdrawalId: { $exists: false } }, failReason: { $exists: false } || '' }).sort({ createdAt: -1 });
 ```
 
-If a job fails because the current gas price obtained from the gas oracle is not below the configured env variable `MAXIMUM_GAS_PRICE`, the job will fail, but a failReason will not be set. Because of this the scheduled withdrawal will be part of the next run of the job processor.
+If a job fails because the current gas price obtained from the gas oracle is not below the configured env variable `MAXIMUM_GAS_PRICE`, the job will fail, but a failReason will not be set. Because of this the scheduled withdrawal will be part of the next run of the job processor. 
 
 ### Job Processor Availability 
 - If one pool starts scheduling a lot of withdrawals other pools will notice a negative effect in terms of processing speed. One job processor per pool gas admin will solve the issue where one high usage pool blocks withdrawals for other pools
