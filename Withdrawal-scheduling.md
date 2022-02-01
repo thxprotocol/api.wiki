@@ -1,9 +1,8 @@
 Withdrawals are created during `POST /withdrawal`, `POST /rewards/:id/claim` and `POST /rewards/:id/give` requests. The controllers for these endpoints respond with a scheduled Withdrawal. 
 
 This `withdrawalDocument` stored in the database that will have:
-- a `withdrawalId:number` property if processing the job succeeded.
-- a `failReason:string` property if processing the job failed .
-
+- a `withdrawalId:number` property if processing the job succeeded. This id is returned from the pool contract in the `WithdrawPollCreated` event and differs from the internal id used for reference to the document in the database..
+- a `failReason:string` property if processing the job failed. Part of the job argument in the fail event callback. currentWithdrawalDocument is passed to the job attributes data in every processed withdrawal so there is a reference for it to be updated in case it fails.
 
 ### Order Persistence
 The withdrawal queue will be fetched with this mongodb query filter:
